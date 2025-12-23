@@ -1,7 +1,7 @@
 import argparse
-import os
 import time
 import traceback
+from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from transformers import AutoConfig
@@ -315,8 +315,8 @@ def main():
 
     tik = time.time()
 
-    if not os.path.exists(args.output_dir):
-        os.makedirs(args.output_dir)
+    output_dir = Path(args.output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
 
     assert args.model_dir is not None
     convert_and_save_hf(args)

@@ -1,7 +1,7 @@
 import argparse
 import logging
-import os
 from tqdm import tqdm
+from pathlib import Path
 
 
 logger = logging.getLogger()
@@ -9,17 +9,19 @@ logger = logging.getLogger()
 
 def main():
     utt2wav, utt2text, utt2spk, spk2utt = {}, {}, {}, {}
-    with open(os.path.join(args.src_dir, "TRANS.txt"), "r") as f:
+    src_dir = Path(args.src_dir)
+    des_dir = Path(args.des_dir)
+    with open(src_dir / "TRANS.txt", "r") as f:
         lines = f.readlines()[1:]
         lines = [l.split('\t') for l in lines]
     for wav, spk, content in tqdm(lines):
         wav, spk, content = wav.strip(), spk.strip(), content.strip()
         content = content.replace('[FIL]', '')
         content = content.replace('[SPK]', '')
-        wav = os.path.join(args.src_dir, spk, wav)
-        if not os.path.exists(wav):
+        wav = src_dir / spk / wav
+        if not wav.exists():
             continue
-        utt = os.path.basename(wav).replace('.wav', '')
+        utt = wav.stem
         utt2wav[utt] = wav
         utt2text[utt] = content
         utt2spk[utt] = spk
@@ -27,16 +29,16 @@ def main():
             spk2utt[spk] = []
         spk2utt[spk].append(utt)
 
-    with open('{}/wav.scp'.format(args.des_dir), 'w') as f:
+    with open(des_dir / "wav.scp", 'w') as f:
         for k, v in utt2wav.items():
             f.write('{} {}\n'.format(k, v))
-    with open('{}/text'.format(args.des_dir), 'w') as f:
+    with open(des_dir / "text", 'w') as f:
         for k, v in utt2text.items():
             f.write('{} {}\n'.format(k, v))
-    with open('{}/utt2spk'.format(args.des_dir), 'w') as f:
+    with open(des_dir / "utt2spk", 'w') as f:
         for k, v in utt2spk.items():
             f.write('{} {}\n'.format(k, v))
-    with open('{}/spk2utt'.format(args.des_dir), 'w') as f:
+    with open(des_dir / "spk2utt", 'w') as f:
         for k, v in spk2utt.items():
             f.write('{} {}\n'.format(k, ' '.join(v)))
     return

@@ -47,7 +47,6 @@ import queue
 import uuid
 import functools
 
-import os
 import time
 import types
 from pathlib import Path
@@ -510,6 +509,7 @@ async def send_streaming(
     padding_duration: int = None,
     use_spk2info_cache: bool = False,
 ):
+    audio_save_dir = Path(audio_save_dir)
     total_duration = 0.0
     latency_data = []
     task_id = int(name[5:])
@@ -544,7 +544,7 @@ async def send_streaming(
                 user_data = UserData()
                 user_data_map[request_id] = user_data
 
-                audio_save_path = os.path.join(audio_save_dir, f"{item['target_audio_path']}.wav")
+                audio_save_path = audio_save_dir / f"{item['target_audio_path']}.wav"
                 total_request_latency, first_chunk_latency, second_chunk_latency, actual_duration = await asyncio.to_thread(
                     run_sync_streaming_inference,
                     sync_triton_client,
@@ -555,7 +555,7 @@ async def send_streaming(
                     user_data,
                     chunk_overlap_duration,
                     save_sample_rate,
-                    audio_save_path
+                    str(audio_save_path)
                 )
 
                 if total_request_latency is not None:
@@ -603,6 +603,7 @@ async def send(
     save_sample_rate: int = 16000,
     use_spk2info_cache: bool = False,
 ):
+    audio_save_dir = Path(audio_save_dir)
     total_duration = 0.0
     latency_data = []
     task_id = int(name[5:])
@@ -631,8 +632,8 @@ async def send(
 
         end = time.time() - start
 
-        audio_save_path = os.path.join(audio_save_dir, f"{item['target_audio_path']}.wav")
-        sf.write(audio_save_path, audio, save_sample_rate, "PCM_16")
+        audio_save_path = audio_save_dir / f"{item['target_audio_path']}.wav"
+        sf.write(str(audio_save_path), audio, save_sample_rate, "PCM_16")
 
         latency_data.append((end, actual_duration))
         total_duration += actual_duration
@@ -641,14 +642,15 @@ async def send(
 
 
 def load_manifests(manifest_path):
+    manifest_path = Path(manifest_path)
     with open(manifest_path, "r") as f:
         manifest_list = []
         for line in f:
             assert len(line.strip().split("|")) == 4
             utt, prompt_text, prompt_wav, gt_text = line.strip().split("|")
             utt = Path(utt).stem
-            if not os.path.isabs(prompt_wav):
-                prompt_wav = os.path.join(os.path.dirname(manifest_path), prompt_wav)
+            if not Path(prompt_wav).is_absolute():
+                prompt_wav = str(manifest_path.parent / prompt_wav)
             manifest_list.append(
                 {
                     "audio_filepath": prompt_wav,

@@ -16,8 +16,8 @@ Preprocess the Text to Speech dataset to parquet format
 """
 
 import argparse
-import os
 import re
+from pathlib import Path
 
 import datasets
 
@@ -72,13 +72,13 @@ if __name__ == "__main__":
     train_dataset = train_dataset.map(function=make_map_fn("train"), with_indices=True)
     test_dataset = test_dataset.map(function=make_map_fn("test"), with_indices=True)
 
-    local_dir = args.local_dir
+    local_dir = Path(args.local_dir)
     hdfs_dir = args.hdfs_dir
 
     print(train_dataset)
     print(test_dataset)
-    train_dataset.to_parquet(os.path.join(local_dir, "train.parquet"))
-    test_dataset.to_parquet(os.path.join(local_dir, "test.parquet"))
+    train_dataset.to_parquet(str(local_dir / "train.parquet"))
+    test_dataset.to_parquet(str(local_dir / "test.parquet"))
 
     if hdfs_dir is not None:
         makedirs(hdfs_dir)

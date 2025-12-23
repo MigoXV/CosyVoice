@@ -29,9 +29,9 @@ from torch.utils.dlpack import to_dlpack
 
 import triton_python_backend_utils as pb_utils
 
-import os
 import numpy as np
 import torchaudio.compliance.kaldi as kaldi
+from pathlib import Path
 from cosyvoice.utils.file_utils import convert_onnx_to_trt
 from cosyvoice.utils.common import TrtContextWrapper
 import onnxruntime
@@ -72,7 +72,7 @@ class TritonPythonModel:
             self.spk_model = onnxruntime.InferenceSession(campplus_model, sess_options=option, providers=["CPUExecutionProvider"])
 
     def load_spk_trt(self, spk_model, spk_onnx_model, trt_concurrent=1, fp16=True):
-        if not os.path.exists(spk_model) or os.path.getsize(spk_model) == 0:
+        if not Path(spk_model).exists() or Path(spk_model).stat().st_size == 0:
             trt_kwargs = self.get_spk_trt_kwargs()
             convert_onnx_to_trt(spk_model, trt_kwargs, spk_onnx_model, fp16)
         import tensorrt as trt

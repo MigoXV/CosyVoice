@@ -16,6 +16,7 @@
 
 import os
 import json
+from pathlib import Path
 import torch
 import torchaudio
 import logging
@@ -90,7 +91,7 @@ def convert_onnx_to_trt(trt_model, trt_kwargs, onnx_model, fp16):
 
 # NOTE do not support bistream inference as only speech token embedding/head is kept
 def export_cosyvoice2_vllm(model, model_path, device):
-    if os.path.exists(model_path):
+    if Path(model_path).exists():
         return
 
     dtype = torch.bfloat16
@@ -112,7 +113,8 @@ def export_cosyvoice2_vllm(model, model_path, device):
     model.llm.model.config.use_bias = use_bias
     model.llm.model.save_pretrained(model_path)
     if use_bias is True:
-        os.system('sed -i s@Qwen2ForCausalLM@CosyVoice2ForCausalLM@g {}/config.json'.format(os.path.abspath(model_path)))
+        config_path = Path(model_path).resolve() / "config.json"
+        os.system(f"sed -i s@Qwen2ForCausalLM@CosyVoice2ForCausalLM@g {config_path}")
     model.llm.model.config.vocab_size = tmp_vocab_size
     model.llm.model.config.tie_word_embeddings = tmp_tie_embedding
     model.llm.model.set_input_embeddings(embed_tokens)

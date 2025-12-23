@@ -11,8 +11,8 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-import os
 import sys
+from pathlib import Path
 from concurrent import futures
 import argparse
 import cosyvoice_pb2
@@ -22,9 +22,9 @@ logging.getLogger('matplotlib').setLevel(logging.WARNING)
 import grpc
 import torch
 import numpy as np
-ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
-sys.path.append('{}/../../..'.format(ROOT_DIR))
-sys.path.append('{}/../../../third_party/Matcha-TTS'.format(ROOT_DIR))
+ROOT_DIR = Path(__file__).resolve().parent
+sys.path.append(str(ROOT_DIR.parent.parent.parent))
+sys.path.append(str(ROOT_DIR.parent.parent.parent / "third_party" / "Matcha-TTS"))
 from cosyvoice.cli.cosyvoice import CosyVoice, CosyVoice2
 
 logging.basicConfig(level=logging.DEBUG,

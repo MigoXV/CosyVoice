@@ -18,15 +18,15 @@ from __future__ import print_function
 import argparse
 import logging
 logging.getLogger('matplotlib').setLevel(logging.WARNING)
-import os
 import sys
+from pathlib import Path
 import onnxruntime
 import random
 import torch
 from tqdm import tqdm
-ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
-sys.path.append('{}/../..'.format(ROOT_DIR))
-sys.path.append('{}/../../third_party/Matcha-TTS'.format(ROOT_DIR))
+ROOT_DIR = Path(__file__).resolve().parent
+sys.path.append(str(ROOT_DIR.parent.parent))
+sys.path.append(str(ROOT_DIR.parent.parent / "third_party" / "Matcha-TTS"))
 from cosyvoice.cli.cosyvoice import AutoModel
 from cosyvoice.utils.file_utils import logging
 
@@ -58,7 +58,8 @@ def main():
     logging.basicConfig(level=logging.DEBUG,
                         format='%(asctime)s %(levelname)s %(message)s')
 
-    model = AutoModel(model_dir=args.model_dir)
+    model_dir = Path(args.model_dir)
+    model = AutoModel(model_dir=str(model_dir))
 
     # 1. export flow decoder estimator
     estimator = model.model.flow.decoder.estimator
@@ -71,7 +72,7 @@ def main():
     torch.onnx.export(
         estimator,
         (x, mask, mu, t, spks, cond),
-        '{}/flow.decoder.estimator.fp32.onnx'.format(args.model_dir),
+        str(model_dir / "flow.decoder.estimator.fp32.onnx"),
         export_params=True,
         opset_version=18,
         do_constant_folding=True,
@@ -91,7 +92,7 @@ def main():
     option.graph_optimization_level = onnxruntime.GraphOptimizationLevel.ORT_ENABLE_ALL
     option.intra_op_num_threads = 1
     providers = ['CUDAExecutionProvider' if torch.cuda.is_available() else 'CPUExecutionProvider']
-    estimator_onnx = onnxruntime.InferenceSession('{}/flow.decoder.estimator.fp32.onnx'.format(args.model_dir),
+    estimator_onnx = onnxruntime.InferenceSession(str(model_dir / "flow.decoder.estimator.fp32.onnx"),
                                                   sess_options=option, providers=providers)
 
     for _ in tqdm(range(10)):

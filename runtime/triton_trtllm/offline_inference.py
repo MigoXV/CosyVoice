@@ -28,6 +28,7 @@ import argparse
 import json
 import os
 import sys
+from pathlib import Path
 
 import torch
 import torch.distributed as dist
@@ -615,7 +616,7 @@ def main(args):
             target_sample_rate = 24000
             total_audio_duration_seconds = total_audio_samples / target_sample_rate
 
-            log_file_path = os.path.join(args.output_dir, "log.txt")
+            log_file_path = Path(args.output_dir) / "log.txt"
             with open(log_file_path, 'w') as f:
                 args_dict = vars(args)
                 log_data = {

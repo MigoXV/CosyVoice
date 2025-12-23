@@ -25,7 +25,7 @@
 # OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 import json
-import os
+from pathlib import Path
 
 import logging
 
@@ -52,22 +52,22 @@ torch.set_num_threads(1)
 class CosyVoice2:
 
     def __init__(self, model_dir, load_jit=False, load_trt=False, fp16=False, trt_concurrent=1, device='cuda'):
-
-        self.model_dir = model_dir
+        model_dir_path = Path(model_dir)
+        self.model_dir = str(model_dir_path)
         self.fp16 = fp16
 
-        hyper_yaml_path = '{}/cosyvoice2.yaml'.format(model_dir)
-        if not os.path.exists(hyper_yaml_path):
+        hyper_yaml_path = model_dir_path / "cosyvoice2.yaml"
+        if not hyper_yaml_path.exists():
             raise ValueError('{} not found!'.format(hyper_yaml_path))
         with open(hyper_yaml_path, 'r') as f:
-            configs = load_hyperpyyaml(f, overrides={'qwen_pretrain_path': os.path.join(model_dir, 'CosyVoice-BlankEN')})
+            configs = load_hyperpyyaml(f, overrides={'qwen_pretrain_path': str(model_dir_path / "CosyVoice-BlankEN")})
         self.model = CosyVoice2Model(configs['flow'], configs['hift'], fp16, device)
-        self.model.load('{}/flow.pt'.format(model_dir), '{}/hift.pt'.format(model_dir))
+        self.model.load(str(model_dir_path / "flow.pt"), str(model_dir_path / "hift.pt"))
         if load_jit:
-            self.model.load_jit('{}/flow.encoder.{}.zip'.format(model_dir, 'fp16' if self.fp16 is True else 'fp32'))
+            self.model.load_jit(str(model_dir_path / f"flow.encoder.{'fp16' if self.fp16 is True else 'fp32'}.zip"))
         if load_trt:
-            self.model.load_trt('{}/flow.decoder.estimator.{}.mygpu.plan'.format(model_dir, 'fp16' if self.fp16 is True else 'fp32'),
-                                '{}/flow.decoder.estimator.fp32.onnx'.format(model_dir),
+            self.model.load_trt(str(model_dir_path / f"flow.decoder.estimator.{'fp16' if self.fp16 is True else 'fp32'}.mygpu.plan"),
+                                str(model_dir_path / "flow.decoder.estimator.fp32.onnx"),
                                 trt_concurrent,
                                 self.fp16)
 
@@ -107,7 +107,7 @@ class CosyVoice2Model:
 
     def load_trt(self, flow_decoder_estimator_model, flow_decoder_onnx_model, trt_concurrent, fp16):
         assert torch.cuda.is_available(), 'tensorrt only supports gpu!'
-        if not os.path.exists(flow_decoder_estimator_model) or os.path.getsize(flow_decoder_estimator_model) == 0:
+        if not Path(flow_decoder_estimator_model).exists() or Path(flow_decoder_estimator_model).stat().st_size == 0:
             convert_onnx_to_trt(flow_decoder_estimator_model, self.get_trt_kwargs(), flow_decoder_onnx_model, fp16)
         del self.flow.decoder.estimator
         import tensorrt as trt
@@ -186,8 +186,8 @@ class TritonPythonModel:
             model_dir, load_jit=False, load_trt=True, fp16=True, device=self.device
         )
 
-        spk_info_path = os.path.join(model_dir, "spk2info.pt")
-        if not os.path.exists(spk_info_path):
+        spk_info_path = Path(model_dir) / "spk2info.pt"
+        if not spk_info_path.exists():
             raise ValueError(f"spk2info.pt not found in {model_dir}")
         spk_info = torch.load(spk_info_path, map_location="cpu", weights_only=False)
         self.default_spk_info = spk_info["001"]

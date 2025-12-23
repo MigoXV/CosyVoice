@@ -14,8 +14,8 @@
 # limitations under the License.
 import argparse
 import logging
-import os
 import json
+from pathlib import Path
 from tqdm import tqdm
 import pandas as pd
 import multiprocessing
@@ -114,10 +114,11 @@ if __name__ == "__main__":
     # Using process pool to speedup
     pool = multiprocessing.Pool(processes=args.num_processes)
     parquet_list, utt2parquet_list, spk2parquet_list = [], [], []
+    des_dir = Path(args.des_dir)
     for i, j in enumerate(range(0, len(utts), args.num_utts_per_parquet)):
-        parquet_file = os.path.join(args.des_dir, 'parquet_{:09d}.tar'.format(i))
-        utt2parquet_file = os.path.join(args.des_dir, 'utt2parquet_{:09d}.json'.format(i))
-        spk2parquet_file = os.path.join(args.des_dir, 'spk2parquet_{:09d}.json'.format(i))
+        parquet_file = str(des_dir / 'parquet_{:09d}.tar'.format(i))
+        utt2parquet_file = str(des_dir / 'utt2parquet_{:09d}.json'.format(i))
+        spk2parquet_file = str(des_dir / 'spk2parquet_{:09d}.json'.format(i))
         parquet_list.append(parquet_file)
         utt2parquet_list.append(utt2parquet_file)
         spk2parquet_list.append(spk2parquet_file)

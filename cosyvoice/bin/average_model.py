@@ -13,9 +13,9 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-import os
 import argparse
 import glob
+from pathlib import Path
 
 import yaml
 import torch
@@ -47,8 +47,8 @@ def main():
         yamls = glob.glob('{}/*.yaml'.format(args.src_path))
         yamls = [
             f for f in yamls
-            if not (os.path.basename(f).startswith('train')
-                    or os.path.basename(f).startswith('init'))
+            if not (Path(f).name.startswith('train')
+                    or Path(f).name.startswith('init'))
         ]
         for y in yamls:
             with open(y, 'r') as f:

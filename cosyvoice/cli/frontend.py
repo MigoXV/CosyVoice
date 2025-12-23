@@ -18,10 +18,10 @@ import onnxruntime
 import torch
 import numpy as np
 import whisper
+from pathlib import Path
 from typing import Callable
 import torchaudio.compliance.kaldi as kaldi
 import torchaudio
-import os
 import re
 import inflect
 try:
@@ -55,7 +55,7 @@ class CosyVoiceFrontEnd:
         self.speech_tokenizer_session = onnxruntime.InferenceSession(speech_tokenizer_model, sess_options=option,
                                                                      providers=["CUDAExecutionProvider" if torch.cuda.is_available() else
                                                                                 "CPUExecutionProvider"])
-        if os.path.exists(spk2info):
+        if spk2info and Path(spk2info).exists():
             self.spk2info = torch.load(spk2info, map_location=self.device)
         else:
             self.spk2info = {}
@@ -63,8 +63,9 @@ class CosyVoiceFrontEnd:
         self.use_ttsfrd = use_ttsfrd
         if self.use_ttsfrd:
             self.frd = ttsfrd.TtsFrontendEngine()
-            ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
-            assert self.frd.initialize('{}/../../pretrained_models/CosyVoice-ttsfrd/resource'.format(ROOT_DIR)) is True, \
+            root_dir = Path(__file__).resolve().parent
+            resource_dir = root_dir.parent.parent / "pretrained_models" / "CosyVoice-ttsfrd" / "resource"
+            assert self.frd.initialize(str(resource_dir)) is True, \
                 'failed to initialize ttsfrd resource'
             self.frd.set_lang_type('pinyinvg')
         else:

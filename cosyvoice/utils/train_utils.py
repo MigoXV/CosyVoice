@@ -18,7 +18,7 @@ import logging
 import os
 import torch
 import json
-import re
+from pathlib import Path
 import datetime
 import yaml
 
@@ -195,7 +195,7 @@ def init_summarywriter(args):
 def save_model(model, model_name, info_dict):
     rank = int(os.environ.get('RANK', 0))
     model_dir = info_dict["model_dir"]
-    save_model_path = os.path.join(model_dir, '{}.pt'.format(model_name))
+    save_model_path = Path(model_dir) / f"{model_name}.pt"
 
     if info_dict["train_engine"] == "torch_ddp":
         if rank == 0:
@@ -206,7 +206,7 @@ def save_model(model, model_name, info_dict):
                                   tag=model_name,
                                   client_state=info_dict)
     if rank == 0:
-        info_path = re.sub('.pt$', '.yaml', save_model_path)
+        info_path = save_model_path.with_suffix(".yaml")
         info_dict['save_time'] = datetime.datetime.now().strftime('%d/%m/%Y %H:%M:%S')
         with open(info_path, 'w') as fout:
             data = yaml.dump(info_dict)

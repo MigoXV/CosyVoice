@@ -26,11 +26,11 @@ import s3tokenizer
 from torch.utils.data import DataLoader
 from datasets import load_dataset
 import torchaudio
-import os
 import logging
 import argparse
 import queue
 import time
+from pathlib import Path
 
 
 def convert_onnx_to_trt(trt_model, trt_kwargs, onnx_model, fp16):
@@ -154,7 +154,7 @@ class CosyVoice2_Token2Wav(torch.nn.Module):
             return output_tensor.cpu().numpy().flatten().tolist()
 
     def load_spk_trt(self, spk_model, spk_onnx_model, trt_concurrent=1, fp16=True):
-        if not os.path.exists(spk_model) or os.path.getsize(spk_model) == 0:
+        if not Path(spk_model).exists() or Path(spk_model).stat().st_size == 0:
             trt_kwargs = self.get_spk_trt_kwargs()
             convert_onnx_to_trt(spk_model, trt_kwargs, spk_onnx_model, fp16)
         import tensorrt as trt
@@ -172,7 +172,7 @@ class CosyVoice2_Token2Wav(torch.nn.Module):
 
     def load_trt(self, flow_decoder_estimator_model, flow_decoder_onnx_model, trt_concurrent=1, fp16=True):
         assert torch.cuda.is_available(), 'tensorrt only supports gpu!'
-        if not os.path.exists(flow_decoder_estimator_model) or os.path.getsize(flow_decoder_estimator_model) == 0:
+        if not Path(flow_decoder_estimator_model).exists() or Path(flow_decoder_estimator_model).stat().st_size == 0:
             trt_kwargs = self.get_trt_kwargs_dynamic_batch(opt_bs=2, max_batch_size=16)
             convert_onnx_to_trt(flow_decoder_estimator_model, trt_kwargs, flow_decoder_onnx_model, fp16)
         del self.flow.decoder.estimator
@@ -311,8 +311,8 @@ if __name__ == "__main__":
     args = get_args()
     model = CosyVoice2_Token2Wav(model_dir=args.model_dir, enable_trt=args.enable_trt)
     # mkdir output_dir if not exists
-    if not os.path.exists(args.output_dir):
-        os.makedirs(args.output_dir)
+    output_dir = Path(args.output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
     dataset_name = "yuekai/seed_tts_cosy2"
 
     dataset = load_dataset(dataset_name, split=args.huggingface_dataset_split, trust_remote_code=True)
@@ -328,7 +328,7 @@ if __name__ == "__main__":
             generated_wavs = model(generated_speech_tokens_list, prompt_audios_list, prompt_audios_sample_rate)
 
             for id, wav in zip(ids, generated_wavs):
-                torchaudio.save(f"{args.output_dir}/{id}.wav", wav.cpu(), 24000)
+                torchaudio.save(str(output_dir / f"{id}.wav"), wav.cpu(), 24000)
 
         end_time = time.time()
         epoch_time = end_time - start_time

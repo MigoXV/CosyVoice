@@ -11,11 +11,11 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-import os
 import sys
-ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
-sys.path.append('{}/../../..'.format(ROOT_DIR))
-sys.path.append('{}/../../../third_party/Matcha-TTS'.format(ROOT_DIR))
+from pathlib import Path
+ROOT_DIR = Path(__file__).resolve().parent
+sys.path.append(str(ROOT_DIR.parent.parent.parent))
+sys.path.append(str(ROOT_DIR.parent.parent.parent / "third_party" / "Matcha-TTS"))
 import logging
 import argparse
 import torchaudio

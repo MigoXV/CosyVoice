@@ -1,6 +1,6 @@
 import torch
-import os
 import argparse
+from pathlib import Path
 from datasets import load_dataset
 from torch.utils.data import DataLoader
 import numpy as np
@@ -40,8 +40,8 @@ def get_args():
 if __name__ == "__main__":
     args = get_args()
 
-    if not os.path.exists(args.output_dir):
-        os.makedirs(args.output_dir)
+    output_dir = Path(args.output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
 
     dataset_name = args.dataset_name
     dataset = load_dataset(dataset_name, split=args.huggingface_dataset_split, trust_remote_code=True)
@@ -107,7 +107,7 @@ if __name__ == "__main__":
 
             audios = output_wavs
             reconstructed_audio = np.concatenate(audios)
-            sf.write(os.path.join(args.output_dir, f"{id}.wav"), reconstructed_audio, 24000, "PCM_16")
+            sf.write(str(output_dir / f"{id}.wav"), reconstructed_audio, 24000, "PCM_16")
 
         end_time = time.time()
 

@@ -29,9 +29,9 @@ from torch.utils.dlpack import to_dlpack
 
 import triton_python_backend_utils as pb_utils
 
-import os
 import numpy as np
 import s3tokenizer
+from pathlib import Path
 torch.set_num_threads(1)
 ORIGINAL_VOCAB_SIZE = 151663
 
@@ -54,8 +54,8 @@ class TritonPythonModel:
         model_params = {k: v["string_value"] for k, v in parameters.items()}
 
         self.device = torch.device("cuda")
-        model_path = os.path.join(model_params["model_dir"], "speech_tokenizer_v2.onnx")
-        self.audio_tokenizer = s3tokenizer.load_model(model_path).to(self.device)
+        model_path = Path(model_params["model_dir"]) / "speech_tokenizer_v2.onnx"
+        self.audio_tokenizer = s3tokenizer.load_model(str(model_path)).to(self.device)
 
     def execute(self, requests):
         """Execute inference on the batched requests.

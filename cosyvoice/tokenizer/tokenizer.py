@@ -1,5 +1,5 @@
 import base64
-import os
+from pathlib import Path
 from functools import lru_cache
 from typing import Optional
 import torch
@@ -168,7 +168,7 @@ TTS_Vocal_Token = {
 
 @lru_cache(maxsize=None)
 def get_encoding(name: str = "gpt2", num_languages: int = 99):
-    vocab_path = os.path.join(os.path.dirname(__file__), "assets", f"{name}.tiktoken")
+    vocab_path = Path(__file__).resolve().parent / "assets" / f"{name}.tiktoken"
     ranks = {
         base64.b64decode(token): int(rank)
         for token, rank in (line.split() for line in open(vocab_path) if line)
@@ -198,7 +198,7 @@ def get_encoding(name: str = "gpt2", num_languages: int = 99):
         n_vocab += 1
 
     return tiktoken.Encoding(
-        name=os.path.basename(vocab_path),
+        name=vocab_path.name,
         explicit_n_vocab=n_vocab,
         pat_str=r"""'s|'t|'re|'ve|'m|'ll|'d| ?\p{L}+| ?\p{N}+| ?[^\s\p{L}\p{N}]+|\s+(?!\S)|\s+""",
         mergeable_ranks=ranks,

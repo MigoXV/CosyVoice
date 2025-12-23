@@ -11,8 +11,8 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-import os
 import time
+from pathlib import Path
 from typing import Generator
 from tqdm import tqdm
 from hyperpyyaml import load_hyperpyyaml
@@ -26,37 +26,38 @@ from cosyvoice.utils.class_utils import get_model_type
 class CosyVoice:
 
     def __init__(self, model_dir, load_jit=False, load_trt=False, fp16=False, trt_concurrent=1):
-        self.model_dir = model_dir
+        model_dir_path = Path(model_dir)
+        self.model_dir = str(model_dir_path)
         self.fp16 = fp16
-        if not os.path.exists(model_dir):
-            raise ValueError('model_dir {} does not exist!'.format(model_dir))
-        hyper_yaml_path = '{}/cosyvoice.yaml'.format(model_dir)
-        if not os.path.exists(hyper_yaml_path):
+        if not model_dir_path.exists():
+            raise ValueError('model_dir {} does not exist!'.format(model_dir_path))
+        hyper_yaml_path = model_dir_path / "cosyvoice.yaml"
+        if not hyper_yaml_path.exists():
             raise ValueError('{} not found!'.format(hyper_yaml_path))
         with open(hyper_yaml_path, 'r') as f:
             configs = load_hyperpyyaml(f)
-        assert get_model_type(configs) == CosyVoiceModel, 'do not use {} for CosyVoice initialization!'.format(model_dir)
+        assert get_model_type(configs) == CosyVoiceModel, 'do not use {} for CosyVoice initialization!'.format(model_dir_path)
         self.frontend = CosyVoiceFrontEnd(configs['get_tokenizer'],
                                           configs['feat_extractor'],
-                                          '{}/campplus.onnx'.format(model_dir),
-                                          '{}/speech_tokenizer_v1.onnx'.format(model_dir),
-                                          '{}/spk2info.pt'.format(model_dir),
+                                          str(model_dir_path / "campplus.onnx"),
+                                          str(model_dir_path / "speech_tokenizer_v1.onnx"),
+                                          str(model_dir_path / "spk2info.pt"),
                                           configs['allowed_special'])
         self.sample_rate = configs['sample_rate']
         if torch.cuda.is_available() is False and (load_jit is True or load_trt is True or fp16 is True):
             load_jit, load_trt, fp16 = False, False, False
             logging.warning('no cuda device, set load_jit/load_trt/fp16 to False')
         self.model = CosyVoiceModel(configs['llm'], configs['flow'], configs['hift'], fp16)
-        self.model.load('{}/llm.pt'.format(model_dir),
-                        '{}/flow.pt'.format(model_dir),
-                        '{}/hift.pt'.format(model_dir))
+        self.model.load(str(model_dir_path / "llm.pt"),
+                        str(model_dir_path / "flow.pt"),
+                        str(model_dir_path / "hift.pt"))
         if load_jit:
-            self.model.load_jit('{}/llm.text_encoder.{}.zip'.format(model_dir, 'fp16' if self.fp16 is True else 'fp32'),
-                                '{}/llm.llm.{}.zip'.format(model_dir, 'fp16' if self.fp16 is True else 'fp32'),
-                                '{}/flow.encoder.{}.zip'.format(model_dir, 'fp16' if self.fp16 is True else 'fp32'))
+            self.model.load_jit(str(model_dir_path / f"llm.text_encoder.{'fp16' if self.fp16 is True else 'fp32'}.zip"),
+                                str(model_dir_path / f"llm.llm.{'fp16' if self.fp16 is True else 'fp32'}.zip"),
+                                str(model_dir_path / f"flow.encoder.{'fp16' if self.fp16 is True else 'fp32'}.zip"))
         if load_trt:
-            self.model.load_trt('{}/flow.decoder.estimator.{}.mygpu.plan'.format(model_dir, 'fp16' if self.fp16 is True else 'fp32'),
-                                '{}/flow.decoder.estimator.fp32.onnx'.format(model_dir),
+            self.model.load_trt(str(model_dir_path / f"flow.decoder.estimator.{'fp16' if self.fp16 is True else 'fp32'}.mygpu.plan"),
+                                str(model_dir_path / "flow.decoder.estimator.fp32.onnx"),
                                 trt_concurrent,
                                 self.fp16)
         del configs
@@ -138,37 +139,38 @@ class CosyVoice:
 class CosyVoice2(CosyVoice):
 
     def __init__(self, model_dir, load_jit=False, load_trt=False, load_vllm=False, fp16=False, trt_concurrent=1):
-        self.model_dir = model_dir
+        model_dir_path = Path(model_dir)
+        self.model_dir = str(model_dir_path)
         self.fp16 = fp16
-        if not os.path.exists(model_dir):
-            raise ValueError('model_dir {} does not exist!'.format(model_dir))
-        hyper_yaml_path = '{}/cosyvoice2.yaml'.format(model_dir)
-        if not os.path.exists(hyper_yaml_path):
+        if not model_dir_path.exists():
+            raise ValueError('model_dir {} does not exist!'.format(model_dir_path))
+        hyper_yaml_path = model_dir_path / "cosyvoice2.yaml"
+        if not hyper_yaml_path.exists():
             raise ValueError('{} not found!'.format(hyper_yaml_path))
         with open(hyper_yaml_path, 'r') as f:
-            configs = load_hyperpyyaml(f, overrides={'qwen_pretrain_path': os.path.join(model_dir, 'CosyVoice-BlankEN')})
-        assert get_model_type(configs) == CosyVoice2Model, 'do not use {} for CosyVoice2 initialization!'.format(model_dir)
+            configs = load_hyperpyyaml(f, overrides={'qwen_pretrain_path': str(model_dir_path / "CosyVoice-BlankEN")})
+        assert get_model_type(configs) == CosyVoice2Model, 'do not use {} for CosyVoice2 initialization!'.format(model_dir_path)
         self.frontend = CosyVoiceFrontEnd(configs['get_tokenizer'],
                                           configs['feat_extractor'],
-                                          '{}/campplus.onnx'.format(model_dir),
-                                          '{}/speech_tokenizer_v2.onnx'.format(model_dir),
-                                          '{}/spk2info.pt'.format(model_dir),
+                                          str(model_dir_path / "campplus.onnx"),
+                                          str(model_dir_path / "speech_tokenizer_v2.onnx"),
+                                          str(model_dir_path / "spk2info.pt"),
                                           configs['allowed_special'])
         self.sample_rate = configs['sample_rate']
         if torch.cuda.is_available() is False and (load_jit is True or load_trt is True or load_vllm is True or fp16 is True):
             load_jit, load_trt, load_vllm, fp16 = False, False, False, False
             logging.warning('no cuda device, set load_jit/load_trt/load_vllm/fp16 to False')
         self.model = CosyVoice2Model(configs['llm'], configs['flow'], configs['hift'], fp16)
-        self.model.load('{}/llm.pt'.format(model_dir),
-                        '{}/flow.pt'.format(model_dir),
-                        '{}/hift.pt'.format(model_dir))
+        self.model.load(str(model_dir_path / "llm.pt"),
+                        str(model_dir_path / "flow.pt"),
+                        str(model_dir_path / "hift.pt"))
         if load_vllm:
-            self.model.load_vllm('{}/vllm'.format(model_dir))
+            self.model.load_vllm(str(model_dir_path / "vllm"))
         if load_jit:
-            self.model.load_jit('{}/flow.encoder.{}.zip'.format(model_dir, 'fp16' if self.fp16 is True else 'fp32'))
+            self.model.load_jit(str(model_dir_path / f"flow.encoder.{'fp16' if self.fp16 is True else 'fp32'}.zip"))
         if load_trt:
-            self.model.load_trt('{}/flow.decoder.estimator.{}.mygpu.plan'.format(model_dir, 'fp16' if self.fp16 is True else 'fp32'),
-                                '{}/flow.decoder.estimator.fp32.onnx'.format(model_dir),
+            self.model.load_trt(str(model_dir_path / f"flow.decoder.estimator.{'fp16' if self.fp16 is True else 'fp32'}.mygpu.plan"),
+                                str(model_dir_path / "flow.decoder.estimator.fp32.onnx"),
                                 trt_concurrent,
                                 self.fp16)
         del configs
@@ -188,50 +190,52 @@ class CosyVoice2(CosyVoice):
 class CosyVoice3(CosyVoice2):
 
     def __init__(self, model_dir, load_trt=False, load_vllm=False, fp16=False, trt_concurrent=1):
-        self.model_dir = model_dir
+        model_dir_path = Path(model_dir)
+        self.model_dir = str(model_dir_path)
         self.fp16 = fp16
-        if not os.path.exists(model_dir):
-            raise ValueError('model_dir {} does not exist!'.format(model_dir))
-        hyper_yaml_path = '{}/cosyvoice3.yaml'.format(model_dir)
-        if not os.path.exists(hyper_yaml_path):
+        if not model_dir_path.exists():
+            raise ValueError('model_dir {} does not exist!'.format(model_dir_path))
+        hyper_yaml_path = model_dir_path / "cosyvoice3.yaml"
+        if not hyper_yaml_path.exists():
             raise ValueError('{} not found!'.format(hyper_yaml_path))
         with open(hyper_yaml_path, 'r') as f:
-            configs = load_hyperpyyaml(f, overrides={'qwen_pretrain_path': os.path.join(model_dir, 'CosyVoice-BlankEN')})
-        assert get_model_type(configs) == CosyVoice3Model, 'do not use {} for CosyVoice3 initialization!'.format(model_dir)
+            configs = load_hyperpyyaml(f, overrides={'qwen_pretrain_path': str(model_dir_path / "CosyVoice-BlankEN")})
+        assert get_model_type(configs) == CosyVoice3Model, 'do not use {} for CosyVoice3 initialization!'.format(model_dir_path)
         self.frontend = CosyVoiceFrontEnd(configs['get_tokenizer'],
                                           configs['feat_extractor'],
-                                          '{}/campplus.onnx'.format(model_dir),
-                                          '{}/speech_tokenizer_v3.onnx'.format(model_dir),
-                                          '{}/spk2info.pt'.format(model_dir),
+                                          str(model_dir_path / "campplus.onnx"),
+                                          str(model_dir_path / "speech_tokenizer_v3.onnx"),
+                                          str(model_dir_path / "spk2info.pt"),
                                           configs['allowed_special'])
         self.sample_rate = configs['sample_rate']
         if torch.cuda.is_available() is False and (load_trt is True or fp16 is True):
             load_trt, fp16 = False, False
             logging.warning('no cuda device, set load_trt/fp16 to False')
         self.model = CosyVoice3Model(configs['llm'], configs['flow'], configs['hift'], fp16)
-        self.model.load('{}/llm.pt'.format(model_dir),
-                        '{}/flow.pt'.format(model_dir),
-                        '{}/hift.pt'.format(model_dir))
+        self.model.load(str(model_dir_path / "llm.pt"),
+                        str(model_dir_path / "flow.pt"),
+                        str(model_dir_path / "hift.pt"))
         if load_vllm:
-            self.model.load_vllm('{}/vllm'.format(model_dir))
+            self.model.load_vllm(str(model_dir_path / "vllm"))
         if load_trt:
             if self.fp16 is True:
                 logging.warning('DiT tensorRT fp16 engine have some performance issue, use at caution!')
-            self.model.load_trt('{}/flow.decoder.estimator.{}.mygpu.plan'.format(model_dir, 'fp16' if self.fp16 is True else 'fp32'),
-                                '{}/flow.decoder.estimator.fp32.onnx'.format(model_dir),
+            self.model.load_trt(str(model_dir_path / f"flow.decoder.estimator.{'fp16' if self.fp16 is True else 'fp32'}.mygpu.plan"),
+                                str(model_dir_path / "flow.decoder.estimator.fp32.onnx"),
                                 trt_concurrent,
                                 self.fp16)
         del configs
 
 
 def AutoModel(**kwargs):
-    if not os.path.exists(kwargs['model_dir']):
-        raise ValueError('model_dir {} does not exist!'.format(kwargs['model_dir']))
-    if os.path.exists('{}/cosyvoice.yaml'.format(kwargs['model_dir'])):
+    model_dir_path = Path(kwargs['model_dir'])
+    if not model_dir_path.exists():
+        raise ValueError('model_dir {} does not exist!'.format(model_dir_path))
+    if (model_dir_path / "cosyvoice.yaml").exists():
         return CosyVoice(**kwargs)
-    elif os.path.exists('{}/cosyvoice2.yaml'.format(kwargs['model_dir'])):
+    elif (model_dir_path / "cosyvoice2.yaml").exists():
         return CosyVoice2(**kwargs)
-    elif os.path.exists('{}/cosyvoice3.yaml'.format(kwargs['model_dir'])):
+    elif (model_dir_path / "cosyvoice3.yaml").exists():
         return CosyVoice3(**kwargs)
     else:
         raise TypeError('No valid model type found!')

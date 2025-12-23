@@ -1,8 +1,8 @@
 import argparse
 import logging
 import glob
-import os
 from tqdm import tqdm
+from pathlib import Path
 
 
 logger = logging.getLogger()
@@ -13,13 +13,13 @@ def main():
 
     utt2wav, utt2text, utt2spk, spk2utt = {}, {}, {}, {}
     for wav in tqdm(wavs):
-        txt = wav.replace('.wav', '.normalized.txt')
-        if not os.path.exists(txt):
+        txt = Path(wav).with_suffix('.normalized.txt')
+        if not txt.exists():
             logger.warning('{} do not exsist'.format(txt))
             continue
         with open(txt) as f:
             content = ''.join(l.replace('\n', '') for l in f.readline())
-        utt = os.path.basename(wav).replace('.wav', '')
+        utt = Path(wav).stem
         spk = utt.split('_')[0]
         utt2wav[utt] = wav
         utt2text[utt] = content
@@ -28,20 +28,21 @@ def main():
             spk2utt[spk] = []
         spk2utt[spk].append(utt)
 
-    with open('{}/wav.scp'.format(args.des_dir), 'w') as f:
+    des_dir = Path(args.des_dir)
+    with open(des_dir / "wav.scp", 'w') as f:
         for k, v in utt2wav.items():
             f.write('{} {}\n'.format(k, v))
-    with open('{}/text'.format(args.des_dir), 'w') as f:
+    with open(des_dir / "text", 'w') as f:
         for k, v in utt2text.items():
             f.write('{} {}\n'.format(k, v))
-    with open('{}/utt2spk'.format(args.des_dir), 'w') as f:
+    with open(des_dir / "utt2spk", 'w') as f:
         for k, v in utt2spk.items():
             f.write('{} {}\n'.format(k, v))
-    with open('{}/spk2utt'.format(args.des_dir), 'w') as f:
+    with open(des_dir / "spk2utt", 'w') as f:
         for k, v in spk2utt.items():
             f.write('{} {}\n'.format(k, ' '.join(v)))
     if args.instruct is True:
-        with open('{}/instruct'.format(args.des_dir), 'w') as f:
+        with open(des_dir / "instruct", 'w') as f:
             for k, v in utt2text.items():
                 # NOTE in CosyVoice3, we add instruct in sequence
                 f.write('{} You are a helpful assistant.<|endofprompt|>\n'.format(k, v))
